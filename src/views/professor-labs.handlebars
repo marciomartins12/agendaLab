@@ -1,0 +1,381 @@
+<section class="screen">
+  <header class="row no-stack" style="align-items:center; justify-content: space-between;">
+    <div>
+      <h1>{{#if isInformatica}}Laboratórios de Informática{{else}}Outros Laboratórios{{/if}}</h1>
+      <p class="muted">Escolha data e horário para agendar. Prazos configurados serão aplicados.</p>
+    </div>
+    <a href="/professor/dashboard" class="btn outline">Voltar</a>
+  </header>
+
+  <section class="card" style="margin-bottom:16px;">
+    <header class="card-header">
+      <h3>Filtrar laboratórios</h3>
+    </header>
+    <div class="card-body">
+      <div class="grid" style="gap:10px;">
+        <label style="width:100%;">
+          Buscar por nome
+          <input type="text" id="filter-name" placeholder="Digite o nome do laboratório" style="height:32px; padding:4px 8px;" />
+        </label>
+        <div class="filters-block">
+          <div class="row no-stack" style="align-items:flex-start; gap:12px;">
+            <label style="flex:1;">
+              Softwares
+              <select id="filter-softwares-select" multiple size="1" class="select-fat" style="width:100%;">
+                {{#each allSoftwares}}
+                  <option value="{{this}}">{{this}}</option>
+                {{/each}}
+              </select>
+            </label>
+            <label style="flex:1;">
+              Equipamentos
+              <select id="filter-equipments-select" multiple size="1" class="select-fat" style="width:100%;">
+                {{#each allEquipments}}
+                  <option value="{{this}}">{{this}}</option>
+                {{/each}}
+              </select>
+            </label>
+          </div>
+          <p class="muted small">Selecione itens nas listas acima para aplicar o filtro.</p>
+          <div class="mobile-filters">
+            <h4>Filtros rápidos (celular)</h4>
+            <div class="row" style="gap:8px; align-items:flex-start;">
+              <div style="flex:1;">
+                <strong>Softwares</strong>
+                <div class="checkbox-list">
+                  {{#each allSoftwares}}
+                    <label><input type="checkbox" class="filter-sw-checkbox" value="{{this}}" /> {{this}}</label>
+                  {{/each}}
+                </div>
+              </div>
+              <div style="flex:1;">
+                <strong>Equipamentos</strong>
+                <div class="checkbox-list">
+                  {{#each allEquipments}}
+                    <label><input type="checkbox" class="filter-eq-checkbox" value="{{this}}" /> {{this}}</label>
+                  {{/each}}
+                </div>
+              </div>
+            </div>
+            <p class="muted small">Marque os itens acima para filtrar pelo celular.</p>
+          </div>
+        </div>
+      </div>
+      
+    </div>
+  </section>
+
+  {{#if labs.length}}
+    <div class="list">
+      {{#each labs}}
+        <article class="card" data-name="{{this.name}}" data-softwares='{{{json this.metadata.software}}}' data-equipments='{{{json this.metadata.equipamento}}}'>
+          <header class="card-header">
+            <h2>{{this.name}}</h2>
+            <span class="badge {{this.state}}">{{this.state}}</span>
+          </header>
+          <div class="card-body">
+            {{#if this.description}}
+              <p class="desc">{{this.description}}</p>
+            {{/if}}
+            <div class="row" style="gap:12px;">
+              {{#if this.metadata.equipamento}}
+                <div style="flex:1;">
+                  <strong>Equipamentos</strong>
+                  <div class="row no-stack" style="gap:6px; flex-wrap:wrap;">
+                    {{#each this.metadata.equipamento}}
+                      <span class="badge">{{this}}</span>
+                    {{/each}}
+                  </div>
+                </div>
+              {{/if}}
+              {{#if this.metadata.software}}
+                <div style="flex:1;">
+                  <strong>Softwares</strong>
+                  <div class="row no-stack" style="gap:6px; flex-wrap:wrap;">
+                    {{#each this.metadata.software}}
+                      <span class="badge">{{this}}</span>
+                    {{/each}}
+                  </div>
+                </div>
+              {{/if}}
+            </div>
+            {{#if this.disabledReason}}
+              <p class="muted small">Motivo: {{this.disabledReason}}</p>
+            {{/if}}
+              <div class="row no-stack action-row" style="align-items:center; gap:8px; margin-top:8px;">
+                <button type="button" class="btn primary open-booking">Agendar</button>
+                <span class="muted small">O agendamento considera prazos configurados.</span>
+              </div>
+              <p class="muted small maintenance-msg" style="display:none; margin-top:8px;">Este laboratório está em manutenção e não pode ser agendado.</p>
+              <form class="booking-form" data-lab-id="{{this.id}}" data-state="{{this.state}}" data-lab-type="{{this.type}}" data-installed-softwares='{{{json this.metadata.software}}}' style="margin-top:12px; display:none;">
+                <div class="grid">
+                  <label>
+                    Data
+                    <input type="date" name="date" required />
+                    <span class="muted small date-adjust-note" style="display:none;"></span>
+                  </label>
+                  <label>
+                    Horário
+                    <select name="slot" required class="select-fat">
+                      <option value="">Selecione um horário</option>
+                      {{#each ../classTimeSlots}}
+                        <option value="{{this.start}};{{this.end}}">{{this.start}} — {{this.end}}</option>
+                      {{/each}}
+                    </select>
+                  </label>
+                  <div class="row no-stack" style="align-items:center; gap:8px;">
+                    <button type="button" class="btn outline request-sw" style="display:none;">Pedir instalação de software</button>
+                    <span class="muted small install-note" style="display:none;"></span>
+                  </div>
+                  <div class="card install-section" style="display:none; padding:8px;">
+                    <label>
+                      Softwares necessários (separar por vírgula)
+                      <input type="text" name="requestedSoftwares" placeholder="Ex.: NetBeans, VS Code" />
+                    </label>
+                  </div>
+                  <div class="row no-stack" style="align-items:center; gap:8px;">
+                    <button type="submit" class="btn primary">Agendar este laboratório</button>
+                    <span class="muted small">O agendamento considera prazos configurados.</span>
+                  </div>
+                </div>
+                <div class="alert" style="display:none;"></div>
+              </form>
+          </div>
+        </article>
+      {{/each}}
+    </div>
+  {{else}}
+    <p>Nenhum laboratório encontrado.</p>
+  {{/if}}
+</section>
+<script>
+  // Helpers inline since we don't have eq/lower helpers globally
+  // UI script
+  (function(){
+    const leadDays = {{leadDays}};
+    const installExtraDays = {{installExtraDays}};
+    const nameInput = document.getElementById('filter-name');
+    const swSelect = document.getElementById('filter-softwares-select');
+    const eqSelect = document.getElementById('filter-equipments-select');
+    const swChecks = function(){ return Array.from(document.querySelectorAll('.filter-sw-checkbox:checked')).map(function(cb){ return String(cb.value).trim().toLowerCase(); }); };
+    const eqChecks = function(){ return Array.from(document.querySelectorAll('.filter-eq-checkbox:checked')).map(function(cb){ return String(cb.value).trim().toLowerCase(); }); };
+
+    function selectedTokens(selectEl){
+      if (!selectEl) return [];
+      return Array.from(selectEl.selectedOptions || []).map(function(o){ return String(o.value).trim().toLowerCase(); }).filter(Boolean);
+    }
+    function containsAll(items, tokens){
+      if (!tokens.length) return true;
+      const lowerItems = (items || []).map(function(x){ return String(x).toLowerCase(); });
+      return tokens.every(function(t){ return lowerItems.some(function(it){ return it.includes(t); }); });
+    }
+    function filterCards(){
+      const nameTerm = (nameInput && nameInput.value || '').trim().toLowerCase();
+      const swTokens = selectedTokens(swSelect).concat(swChecks());
+      const eqTokens = selectedTokens(eqSelect).concat(eqChecks());
+      document.querySelectorAll('article.card').forEach(function(card){
+        const labName = (card.getAttribute('data-name') || '').toLowerCase();
+        const softwares = (function(){ try { return JSON.parse(card.getAttribute('data-softwares') || '[]'); } catch(_) { return []; } })();
+        const equipments = (function(){ try { return JSON.parse(card.getAttribute('data-equipments') || '[]'); } catch(_) { return []; } })();
+        const matchName = !nameTerm || labName.includes(nameTerm);
+        const matchSw = containsAll(softwares, swTokens);
+        const matchEq = containsAll(equipments, eqTokens);
+        card.style.display = (matchName && matchSw && matchEq) ? '' : 'none';
+      });
+    }
+    if (nameInput) nameInput.addEventListener('input', filterCards);
+    if (swSelect) swSelect.addEventListener('change', filterCards);
+    if (eqSelect) eqSelect.addEventListener('change', filterCards);
+    document.querySelectorAll('.filter-sw-checkbox').forEach(function(cb){ cb.addEventListener('change', filterCards); });
+    document.querySelectorAll('.filter-eq-checkbox').forEach(function(cb){ cb.addEventListener('change', filterCards); });
+    filterCards();
+    document.querySelectorAll('.booking-form').forEach(function(form){
+      const labId = form.getAttribute('data-lab-id');
+      const state = (form.getAttribute('data-state') || '').toLowerCase();
+      const labType = (form.getAttribute('data-lab-type') || '').toLowerCase();
+      const installedSoftwares = (function(){ try { return JSON.parse(form.getAttribute('data-installed-softwares') || '[]') || []; } catch (_) { return []; } })();
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const alertBox = form.querySelector('.alert');
+      const slotSelect = form.querySelector('select[name="slot"]');
+      const dateInput = form.querySelector('input[name="date"]');
+      const requestSwBtn = form.querySelector('.request-sw');
+      const installSection = form.querySelector('.install-section');
+      const requestedSwInput = form.querySelector('input[name="requestedSoftwares"]');
+      const installNote = form.querySelector('.install-note');
+      const dateAdjustNote = form.querySelector('.date-adjust-note');
+
+      // Toggle de exibição do formulário via botão "Agendar"
+      const card = form.closest('article.card');
+      const openBtn = card ? card.querySelector('.open-booking') : null;
+      const actionRow = card ? card.querySelector('.action-row') : null;
+      const maintenanceMsg = card ? card.querySelector('.maintenance-msg') : null;
+      if (openBtn) {
+        if (state === 'ativo') {
+          openBtn.addEventListener('click', function(){
+            const shown = form.style.display !== 'none';
+            form.style.display = shown ? 'none' : 'block';
+            if (!shown) {
+              if (dateInput) dateInput.focus();
+              try { if (typeof precheck === 'function') precheck(); } catch (_) {}
+            }
+          });
+        } else {
+          // Oculta ação e mostra aviso de manutenção/inatividade
+          if (actionRow) actionRow.style.display = 'none';
+          if (maintenanceMsg && state === 'manutencao') maintenanceMsg.style.display = 'block';
+          // Mantém o formulário escondido e desativado
+          form.style.display = 'none';
+        }
+      }
+      if (slotSelect) {
+        Array.from(slotSelect.options).forEach(function(opt, idx){
+          if (idx === 0) return;
+          const parts = (opt.value || '').split(';');
+          const fmt = function(t){ return (t || '').slice(0,5); };
+          const s = fmt(parts[0] || '');
+          const e = fmt(parts[1] || '');
+          opt.textContent = s + ' — ' + e;
+          opt.value = s + ';' + e;
+        });
+      }
+      if (state !== 'ativo') {
+        submitBtn.disabled = true;
+      }
+      function setMinDate(extra){
+        const days = leadDays + (extra || 0);
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth()+1).padStart(2,'0');
+        const dd = String(d.getDate()).padStart(2,'0');
+        const minStr = yyyy + '-' + mm + '-' + dd;
+        dateInput.min = minStr;
+        if (dateInput.value && dateInput.value < minStr) dateInput.value = minStr;
+      }
+      setMinDate(0);
+      if (labType === 'informatica' && requestSwBtn) {
+        requestSwBtn.style.display = 'inline-block';
+        requestSwBtn.addEventListener('click', function(){
+          const isShown = installSection.style.display !== 'none';
+          installSection.style.display = isShown ? 'none' : 'block';
+          installNote.style.display = isShown ? 'none' : 'inline';
+          if (!isShown) requestedSwInput.focus();
+          updateInstallNoteAndMin();
+        });
+      }
+      function parseRequested(){
+        const raw = (requestedSwInput && requestedSwInput.value || '').trim();
+        if (!raw) return [];
+        return raw.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      }
+      function updateInstallNoteAndMin(){
+        const req = parseRequested();
+        // Comparação case-insensível para evitar falsos negativos/positivos
+        const installedLower = (installedSoftwares || []).map(function(s){ return String(s).toLowerCase(); });
+        const reqLower = req.map(function(s){ return String(s).toLowerCase(); });
+        const missing = reqLower.filter(function(s){ return installedLower.indexOf(s) === -1; });
+        const extra = missing.length > 0 ? installExtraDays : 0;
+        const prevMin = dateInput.min || '';
+        setMinDate(extra);
+        const minChanged = prevMin !== (dateInput.min || '');
+        if (minChanged) {
+          // Se a data selecionada estiver abaixo do novo mínimo, ajusta e avisa
+          if (dateInput.value && dateInput.value < dateInput.min) {
+            dateInput.value = dateInput.min;
+            if (dateAdjustNote) {
+              dateAdjustNote.style.display = 'inline';
+              dateAdjustNote.textContent = 'A data foi ajustada para atender o prazo de instalação.';
+            }
+          } else {
+            if (dateAdjustNote) {
+              dateAdjustNote.style.display = 'none';
+              dateAdjustNote.textContent = '';
+            }
+          }
+          try { if (typeof precheck === 'function') precheck(); } catch (_) {}
+        }
+        if (installNote) {
+          if (missing.length > 0) {
+            installNote.textContent = `Instalação requerida: acrescenta ${installExtraDays} dia(s) ao prazo.`;
+          } else {
+            installNote.textContent = 'Sem instalação adicional: prazo padrão.';
+          }
+        }
+      }
+      if (requestedSwInput) {
+        requestedSwInput.addEventListener('input', updateInstallNoteAndMin);
+      }
+      async function precheck(){
+        alertBox.style.display = 'none';
+        alertBox.className = 'alert';
+        try {
+          const date = dateInput.value;
+          const slotRaw = slotSelect.value;
+          if (!date || !slotRaw) return;
+          const parts = slotRaw.split(';');
+          const start = (parts[0] || '').slice(0,5);
+          const end = (parts[1] || '').slice(0,5);
+          const dataInicio = new Date(date + 'T' + start + ':00');
+          const dataFim = new Date(date + 'T' + end + ':00');
+          const requestedSoftwares = parseRequested();
+          const resp = await fetch('/bookings/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ labId, dataInicio, dataFim, requestedSoftwares })
+          });
+          const json = await resp.json();
+          if (!resp.ok) {
+            submitBtn.disabled = true;
+            alertBox.textContent = json.error || 'Indisponível para agendar';
+            alertBox.classList.add('error');
+            alertBox.style.display = 'block';
+          } else {
+            submitBtn.disabled = false;
+            alertBox.textContent = 'Disponível para agendar';
+            alertBox.classList.add('success');
+            alertBox.style.display = 'block';
+          }
+        } catch (e) {
+          submitBtn.disabled = true;
+          alertBox.textContent = 'Falha ao verificar disponibilidade';
+          alertBox.classList.add('error');
+          alertBox.style.display = 'block';
+        }
+      }
+      if (dateInput) dateInput.addEventListener('change', precheck);
+      if (slotSelect) slotSelect.addEventListener('change', precheck);
+      if (requestedSwInput) requestedSwInput.addEventListener('input', precheck);
+      form.addEventListener('submit', async function(ev){
+        ev.preventDefault();
+        alertBox.style.display = 'none';
+        alertBox.className = 'alert';
+        try {
+          const date = form.querySelector('input[name="date"]').value;
+          const slotRaw = form.querySelector('select[name="slot"]').value;
+          if (!date || !slotRaw) throw new Error('Selecione data e horário.');
+          const parts = slotRaw.split(';');
+          const start = (parts[0] || '').slice(0,5);
+          const end = (parts[1] || '').slice(0,5);
+          const dataInicio = new Date(date + 'T' + start + ':00');
+          const dataFim = new Date(date + 'T' + end + ':00');
+          const requestedSoftwares = parseRequested();
+          const resp = await fetch('/bookings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ labId, dataInicio, dataFim, requestedSoftwares })
+          });
+          const json = await resp.json();
+          if (!resp.ok) throw new Error(json.error || 'Falha ao agendar');
+          var swList = (requestedSoftwares && requestedSoftwares.length) ? (' — Softwares solicitados: ' + requestedSoftwares.join(', ')) : '';
+          alertBox.textContent = 'Agendamento criado' + swList;
+          alertBox.classList.add('success');
+          alertBox.style.display = 'block';
+        } catch (e) {
+          alertBox.textContent = e.message;
+          alertBox.classList.add('error');
+          alertBox.style.display = 'block';
+        }
+      });
+    });
+  })();
+</script>

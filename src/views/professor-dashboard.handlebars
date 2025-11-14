@@ -1,0 +1,67 @@
+<section>
+  <h1>Dashboard do Professor</h1>
+  <p class="muted">Escolha um tipo de laboratório para entrar ou veja seus agendamentos abaixo.</p>
+  {{#if success}}
+    <div class="alert success">{{success}}</div>
+  {{/if}}
+  {{#if error}}
+    <div class="alert error">{{error}}</div>
+  {{/if}}
+</section>
+
+<section>
+  <h2>Entrar em</h2>
+  <ul class="list">
+    <li class="card">
+      <div class="row no-stack justify-between items-center">
+        <div>
+          <strong>Laboratórios de Informática</strong>
+          <div class="muted">Ver laboratórios com computadores e software</div>
+        </div>
+        <a class="btn primary" href="/professor/labs?tipo=informatica">Entrar</a>
+      </div>
+    </li>
+    <li class="card">
+      <div class="row no-stack justify-between items-center">
+        <div>
+          <strong>Outros Laboratórios</strong>
+          <div class="muted">Ver laboratórios de outras áreas</div>
+        </div>
+        <a class="btn outline" href="/professor/labs?tipo=outros">Entrar</a>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2>Meus Agendamentos</h2>
+  {{#if bookings.length}}
+    <div class="stack">
+      {{#each bookings}}
+        <article class="card">
+          <div class="row justify-between items-center">
+            <div>
+              <strong>{{this.labName}}</strong>
+              <div class="muted">Tipo: {{this.labType}}</div>
+              <div class="muted">{{this.start}} — {{this.end}}</div>
+              {{#if this.requestedSoftwaresDetailed}}
+                {{#if this.requestedSoftwaresDetailed.length}}
+                  <div class="muted">Softwares solicitados:
+                    {{#each this.requestedSoftwaresDetailed}}
+                      {{this.name}}{{#if this.installed}} (instalado){{/if}}{{#unless @last}}, {{/unless}}
+                    {{/each}}
+                  </div>
+                {{/if}}
+              {{/if}}
+            </div>
+            <div>
+              <span class="tag">{{this.status}}</span>
+            </div>
+          </div>
+        </article>
+      {{/each}}
+    </div>
+  {{else}}
+    <p class="muted">Você ainda não agendou nenhum laboratório.</p>
+  {{/if}}
+</section>

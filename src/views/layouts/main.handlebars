@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{title}} - AgendaLab</title>
+  <link rel="stylesheet" href="/public/css/style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">AgendaLab</div>
+    {{#if isSuper}}
+      <form method="post" action="/logout">
+        <button type="submit">Sair</button>
+      </form>
+    {{/if}}
+    {{#if isAdmin}}
+      <form method="post" action="/logout">
+        <button type="submit">Sair</button>
+      </form>
+    {{/if}}
+    {{#if isProfessor}}
+      <form method="post" action="/logout">
+        <button type="submit">Sair</button>
+      </form>
+    {{/if}}
+  </header>
+  <main class="content">
+    {{{body}}}
+  </main>
+  {{#if isProfessor}}
+    {{#unless hideBottomNav}}
+    <nav class="bottom-nav">
+      <a href="/labs">Labs</a>
+      <a href="/professor/bookings">Meus Agendamentos</a>
+      <a href="/profile">Perfil</a>
+    </nav>
+    {{/unless}}
+  {{/if}}
+</body>
+</html>

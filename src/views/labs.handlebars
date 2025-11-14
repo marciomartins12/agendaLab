@@ -1,0 +1,260 @@
+<section class="screen">
+  <div class="filters">
+    <a class="chip" href="/labs">Todos</a>
+    <a class="chip" href="/labs?tipo=informatica">Informática</a>
+    <a class="chip" href="/labs?tipo=geral">Geral</a>
+  </div>
+
+  {{#if labs.length}}
+    <div class="list">
+      {{#each labs}}
+        <article class="card">
+          <header class="card-header">
+            <h2>{{this.name}}</h2>
+            <span class="badge {{this.state}}">{{this.state}}</span>
+          </header>
+          <div class="card-body">
+            <div class="row">
+              <span class="meta">Tipo: {{this.type}}</span>
+              <span class="meta">Capacidade: {{this.capacity}}</span>
+              {{#if this.location}}
+                <span class="meta">Local: {{this.location}}</span>
+              {{/if}}
+            </div>
+            {{#if this.metadata.equipamento}}
+              <div class="row items-center">
+                <span class="meta">Equipamentos:</span>
+                <ul class="tags">
+                  {{#each this.metadata.equipamento}}
+                    <li>{{this}}</li>
+                  {{/each}}
+                </ul>
+              </div>
+            {{/if}}
+            {{#if this.metadata.software}}
+              <div class="row items-center">
+                <span class="meta">Softwares instalados:</span>
+                <ul class="tags">
+                  {{#each this.metadata.software}}
+                    <li>{{this}}</li>
+                  {{/each}}
+                </ul>
+              </div>
+            {{/if}}
+            {{#if this.metadata.softwares}}
+              <div class="row items-center">
+                <span class="meta">Softwares instalados:</span>
+                <ul class="tags">
+                  {{#each this.metadata.softwares}}
+                    <li>{{this}}</li>
+                  {{/each}}
+                </ul>
+              </div>
+            {{/if}}
+            {{#if this.description}}
+              <p class="desc">{{this.description}}</p>
+            {{/if}}
+            {{#if this.disabledReason}}
+              <p class="muted">Indisponível: {{this.disabledReason}}</p>
+            {{/if}}
+            {{#if isProfessor}}
+              <form class="booking-form" data-lab-id="{{this.id}}" data-state="{{this.state}}" data-lab-type="{{this.type}}" data-installed-softwares='{{{json this.metadata.software}}}' style="margin-top:12px;">
+                <div class="grid">
+                  <label>
+                    Data
+                    <input type="date" name="date" required />
+                  </label>
+                  <label>
+                    Horário
+                    <select name="slot" required>
+                      <option value="">Selecione um horário</option>
+                      {{#each ../classTimeSlots}}
+                        <option value="{{this.start}};{{this.end}}">{{this.start}} — {{this.end}}</option>
+                      {{/each}}
+                    </select>
+                  </label>
+                  <div class="row no-stack" style="align-items:center; gap:8px;">
+                    <button type="submit" class="btn primary">Agendar</button>
+                    <span class="muted small">O agendamento considera prazos configurados.</span>
+                  </div>
+                  <div class="row no-stack" style="align-items:center; gap:8px;">
+                    <button type="button" class="btn outline request-sw" style="display:none;">Pedir instalação de software</button>
+                    <span class="muted small install-note" style="display:none;"></span>
+                  </div>
+                  <div class="card install-section" style="display:none; padding:8px;">
+                    <label>
+                      Softwares necessários (separar por vírgula)
+                      <input type="text" name="requestedSoftwares" placeholder="Ex.: NetBeans, VS Code" />
+                    </label>
+                  </div>
+                </div>
+                <div class="alert" style="display:none;"></div>
+              </form>
+            {{/if}}
+          </div>
+        </article>
+      {{/each}}
+    </div>
+  {{else}}
+    <p>Nenhum laboratório encontrado.</p>
+  {{/if}}
+</section>
+{{#if isProfessor}}
+<script>
+  (function(){
+    const leadDays = {{leadDays}};
+    const installExtraDays = {{installExtraDays}};
+    document.querySelectorAll('.booking-form').forEach(function(form){
+      const labId = form.getAttribute('data-lab-id');
+      const state = (form.getAttribute('data-state') || '').toLowerCase();
+      const labType = (form.getAttribute('data-lab-type') || '').toLowerCase();
+      const installedSoftwares = (function(){ try { return JSON.parse(form.getAttribute('data-installed-softwares') || '[]') || []; } catch (_) { return []; } })();
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const alertBox = form.querySelector('.alert');
+      const slotSelect = form.querySelector('select[name="slot"]');
+      const dateInput = form.querySelector('input[name="date"]');
+      const requestSwBtn = form.querySelector('.request-sw');
+      const installSection = form.querySelector('.install-section');
+      const requestedSwInput = form.querySelector('input[name="requestedSoftwares"]');
+      const installNote = form.querySelector('.install-note');
+      // Ajusta exibição para HH:MM em cada opção do select
+      if (slotSelect) {
+        Array.from(slotSelect.options).forEach(function(opt, idx){
+          if (idx === 0) return; // skip placeholder
+          const parts = (opt.value || '').split(';');
+          const fmt = function(t){ return (t || '').slice(0,5); };
+          const s = fmt(parts[0] || '');
+          const e = fmt(parts[1] || '');
+          opt.textContent = s + ' — ' + e;
+          opt.value = s + ';' + e; // normaliza o value também
+        });
+      }
+      if (state !== 'ativo') {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('disabled');
+      }
+      // Define a data mínima com base no lead time
+      function setMinDate(extra){
+        const days = leadDays + (extra || 0);
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth()+1).padStart(2,'0');
+        const dd = String(d.getDate()).padStart(2,'0');
+        const minStr = yyyy + '-' + mm + '-' + dd;
+        dateInput.min = minStr;
+        if (dateInput.value && dateInput.value < minStr) dateInput.value = minStr;
+      }
+      setMinDate(0);
+      // Exibir botão de solicitação de software apenas para informática
+      if (labType === 'informatica' && requestSwBtn) {
+        requestSwBtn.style.display = 'inline-block';
+        requestSwBtn.addEventListener('click', function(){
+          const isShown = installSection.style.display !== 'none';
+          installSection.style.display = isShown ? 'none' : 'block';
+          installNote.style.display = isShown ? 'none' : 'inline';
+          if (!isShown) requestedSwInput.focus();
+          // Atualiza min date baseado nos softwares solicitados
+          updateInstallNoteAndMin();
+        });
+      }
+
+      function parseRequested(){
+        const raw = (requestedSwInput && requestedSwInput.value || '').trim();
+        if (!raw) return [];
+        return raw.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      }
+
+      function updateInstallNoteAndMin(){
+        const req = parseRequested();
+        const missing = req.filter(function(s){ return installedSoftwares.indexOf(s) === -1; });
+        const extra = missing.length > 0 ? installExtraDays : 0;
+        setMinDate(extra);
+        if (installNote) {
+          if (missing.length > 0) {
+            installNote.textContent = `Instalação requerida: acrescenta ${installExtraDays} dia(s) ao prazo.`;
+          } else {
+            installNote.textContent = 'Sem instalação adicional: prazo padrão.';
+          }
+        }
+      }
+      if (requestedSwInput) {
+        requestedSwInput.addEventListener('input', updateInstallNoteAndMin);
+      }
+
+      async function precheck(){
+        alertBox.style.display = 'none';
+        alertBox.className = 'alert';
+        try {
+          const date = dateInput.value;
+          const slotRaw = slotSelect.value;
+          if (!date || !slotRaw) return;
+          const parts = slotRaw.split(';');
+          const start = (parts[0] || '').slice(0,5);
+          const end = (parts[1] || '').slice(0,5);
+          const dataInicio = new Date(date + 'T' + start + ':00');
+          const dataFim = new Date(date + 'T' + end + ':00');
+          const requestedSoftwares = parseRequested();
+          const resp = await fetch('/bookings/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ labId, dataInicio, dataFim, requestedSoftwares })
+          });
+          const json = await resp.json();
+          if (!resp.ok) {
+            submitBtn.disabled = true;
+            alertBox.textContent = json.error || 'Indisponível para agendar';
+            alertBox.classList.add('error');
+            alertBox.style.display = 'block';
+          } else {
+            submitBtn.disabled = false;
+            alertBox.textContent = 'Disponível para agendar';
+            alertBox.classList.add('success');
+            alertBox.style.display = 'block';
+          }
+        } catch (e) {
+          submitBtn.disabled = true;
+          alertBox.textContent = 'Falha ao verificar disponibilidade';
+          alertBox.classList.add('error');
+          alertBox.style.display = 'block';
+        }
+      }
+      // Dispara precheck quando usuário muda data/horário ou softwares
+      if (dateInput) dateInput.addEventListener('change', precheck);
+      if (slotSelect) slotSelect.addEventListener('change', precheck);
+      if (requestedSwInput) requestedSwInput.addEventListener('input', precheck);
+
+      form.addEventListener('submit', async function(ev){
+        ev.preventDefault();
+        alertBox.style.display = 'none';
+        alertBox.className = 'alert';
+        try {
+          const date = form.querySelector('input[name="date"]').value;
+          const slotRaw = form.querySelector('select[name="slot"]').value;
+          if (!date || !slotRaw) throw new Error('Selecione data e horário.');
+          const parts = slotRaw.split(';');
+          const start = (parts[0] || '').slice(0,5);
+          const end = (parts[1] || '').slice(0,5);
+          const dataInicio = new Date(date + 'T' + start + ':00');
+          const dataFim = new Date(date + 'T' + end + ':00');
+          const requestedSoftwares = parseRequested();
+          const resp = await fetch('/bookings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ labId, dataInicio, dataFim, requestedSoftwares })
+          });
+          const json = await resp.json();
+          if (!resp.ok) throw new Error(json.error || 'Falha ao agendar');
+          alertBox.textContent = 'Agendamento criado';
+          alertBox.classList.add('success');
+          alertBox.style.display = 'block';
+        } catch (e) {
+          alertBox.textContent = e.message;
+          alertBox.classList.add('error');
+          alertBox.style.display = 'block';
+        }
+      });
+    });
+  })();
+</script>
+{{/if}}

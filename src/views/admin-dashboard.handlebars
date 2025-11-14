@@ -1,0 +1,157 @@
+<section>
+  <h1>Dashboard do Admin</h1>
+  <p class="muted">Bem-vindo! Aqui você acompanha os agendamentos e instalações.</p>
+  {{#if success}}
+    <div class="alert success">{{success}}</div>
+  {{/if}}
+  {{#if error}}
+    <div class="alert error">{{error}}</div>
+  {{/if}}
+</section>
+
+<section>
+  <h2>Funcionalidades</h2>
+  <ul class="list">
+    <li class="card">
+      <div class="row no-stack justify-between items-center">
+        <div>
+          <strong>Gerenciar Labs</strong>
+          <div class="muted">Visualize os laboratórios da sua faculdade</div>
+        </div>
+        <a class="btn primary" href="/admin/labs/manage">Gerenciar</a>
+      </div>
+    </li>
+    <li class="card">
+      <div class="row no-stack justify-between items-center">
+        <div>
+          <strong>Configurações</strong>
+          <div class="muted">Preferências e prazos (API)</div>
+        </div>
+        <a class="btn outline" href="/admin/settings">Ver</a>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2>Professores</h2>
+  <ul class="list">
+    <li class="card">
+      <div class="row no-stack justify-between items-center">
+        <div>
+          <strong>Gerenciar Professores</strong>
+          <div class="muted">Criar ou listar professores da sua faculdade</div>
+        </div>
+        <div class="row no-stack" style="gap:8px;">
+          <button id="toggle-create-prof" class="btn primary" type="button">Criar</button>
+          <a class="btn outline" href="/admin/professors/manage">Ver</a>
+        </div>
+      </div>
+    </li>
+  </ul>
+  <div id="create-prof-section" class="card" style="display:none; margin-top:8px;">
+    <h3>Novo professor</h3>
+    <form id="create-prof-form" action="/admin/professors/create" method="POST" class="form">
+      <input type="hidden" name="returnTo" value="/admin/dashboard" />
+      <div class="grid">
+        <label>
+          Nome
+          <input type="text" name="name" placeholder="Nome completo" autocomplete="name" required />
+        </label>
+        <label>
+          E-mail
+          <input type="email" name="email" placeholder="professor@faculdade.com" autocomplete="email" required />
+        </label>
+        <label>
+          Senha
+          <input type="password" name="password" placeholder="Senha inicial" autocomplete="new-password" required />
+        </label>
+        <label>
+          Telefone (opcional)
+          <input type="text" name="phone" placeholder="(xx) xxxxx-xxxx" autocomplete="tel" />
+        </label>
+        <label>
+          WhatsApp (opcional)
+          <input type="text" name="whatsapp" placeholder="(xx) xxxxx-xxxx" />
+        </label>
+      </div>
+      <div class="row no-stack" style="justify-content: flex-end;">
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+  <script>
+    (function(){
+      const btn = document.getElementById('toggle-create-prof');
+      const section = document.getElementById('create-prof-section');
+      if (btn && section) {
+        btn.addEventListener('click', function(){
+          const isHidden = section.style.display === 'none';
+          section.style.display = isHidden ? 'block' : 'none';
+          if (!isHidden) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      }
+    })();
+  </script>
+</section>
+
+<section>
+  <h2>Agendados da Semana</h2>
+  {{#if bookingsSemana.length}}
+    <ul class="list">
+      {{#each bookingsSemana}}
+        <li class="card">
+          <div class="row no-stack" style="justify-content: space-between; align-items: center;">
+            <div>
+              <strong>{{this.labName}}</strong>
+              <div class="muted">{{this.userName}}</div>
+            </div>
+            <div>
+              <span class="meta">Início: {{this.start}}</span><br/>
+              <span class="meta">Fim: {{this.end}}</span>
+            </div>
+          </div>
+          {{#if this.requestedSoftwaresDetailed.length}}
+          <div class="row">
+            <span class="meta">Softwares solicitados:</span>
+            <ul class="tags">
+              {{#each this.requestedSoftwaresDetailed}}
+                <li>{{this.name}}{{#if this.installed}} (instalado){{/if}}</li>
+              {{/each}}
+            </ul>
+          </div>
+          {{/if}}
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="muted">Nenhum agendamento para esta semana. <a href="/admin/labs/manage" class="btn outline" style="margin-left:8px;">Ver labs</a></p>
+  {{/if}}
+</section>
+
+<section>
+  <h2>Softwares solicitados</h2>
+  {{#if instalacoesSolicitadas.length}}
+    <ul class="list">
+      {{#each instalacoesSolicitadas}}
+        <li class="card">
+          <div class="row no-stack" style="justify-content: space-between; align-items: center;">
+            <div>
+              <strong>{{this.labName}}</strong>
+              <div class="muted">Software: {{this.software}}</div>
+            </div>
+            <form method="post" action="/admin/labs/{{this.labId}}/software/install" class="row no-stack" style="gap:8px;">
+              <input type="hidden" name="name" value="{{this.software}}" />
+              <input type="hidden" name="returnTo" value="/admin/dashboard" />
+              <button type="submit" class="btn primary">Marcar como instalado</button>
+            </form>
+          </div>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="muted">Nenhum software pendente de instalação.</p>
+  {{/if}}
+</section>

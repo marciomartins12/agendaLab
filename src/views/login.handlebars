@@ -1,0 +1,30 @@
+<section class="screen">
+  <h1>Entrar</h1>
+  <p class="muted">Login de Professores e Subadmins.</p>
+  {{#if error}}
+    <div class="alert">{{error}}</div>
+  {{/if}}
+  <form method="post" action="/login" class="form">
+    <label>
+      Faculdade
+      <select name="facultyId" required>
+        <option value="" disabled selected>Selecione uma faculdade</option>
+        {{#each faculties}}
+          <option value="{{this.id}}">{{this.name}}</option>
+        {{/each}}
+      </select>
+    </label>
+    <label>
+      E-mail
+      <input type="email" name="email" placeholder="voce@exemplo.com" required />
+    </label>
+    <label>
+      Senha
+      <input type="password" name="password" required />
+    </label>
+    <button type="submit" class="btn primary">Entrar</button>
+  </form>
+  <p class="muted" style="text-align:center; margin-top:12px;">
+    Acesso global: <a href="/super-login" class="link-super">Super Admin</a>
+  </p>
+</section>

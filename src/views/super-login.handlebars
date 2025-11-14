@@ -1,0 +1,20 @@
+<section class="screen">
+  <h1>Super Admin</h1>
+  {{#if error}}
+    <div class="alert">{{error}}</div>
+  {{/if}}
+  <form method="post" action="/super-login" class="form">
+    <label>
+      E-mail
+      <input type="email" name="email" placeholder="super@agendalab.local" required />
+    </label>
+    <label>
+      Senha
+      <input type="password" name="password" required />
+    </label>
+    <button type="submit" class="btn primary">Entrar</button>
+  </form>
+  <div class="hint">
+    <a href="/login">Voltar ao Login</a>
+  </div>
+</section>

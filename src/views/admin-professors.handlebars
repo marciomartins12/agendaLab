@@ -1,0 +1,73 @@
+<section>
+  <h1>Gerenciar Professores</h1>
+  <div class="row no-stack" style="align-items:center;">
+    <a href="/admin/dashboard" class="btn outline">Voltar</a>
+  </div>
+  {{#if success}}
+    <div class="alert success">{{success}}</div>
+  {{/if}}
+  {{#if error}}
+    <div class="alert">{{error}}</div>
+  {{/if}}
+</section>
+
+<section>
+  <h2>Professores</h2>
+  {{#if professors.length}}
+    <ul class="list">
+      {{#each professors}}
+        <li class="card">
+          <div class="row no-stack" style="justify-content: space-between; align-items: center;">
+            <div>
+              <strong>{{this.name}}</strong>
+              <div class="muted">{{this.email}}</div>
+            </div>
+            <div class="row no-stack" style="gap:8px; align-items:center;">
+              <details class="inline">
+                <summary title="Editar professor" aria-label="Editar professor">
+                  <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5l4 4L7 21H3v-4L16.5 3.5z"/></svg>
+                </summary>
+                <form action="/admin/professors/manage/{{this.id}}/edit" method="POST" class="card">
+                  <input type="hidden" name="returnTo" value="/admin/professors/manage" />
+                  <div class="grid">
+                    <label>
+                      Nome
+                      <input type="text" name="name" value="{{this.name}}" required />
+                    </label>
+                    <label>
+                      E-mail
+                      <input type="email" name="email" value="{{this.email}}" required />
+                    </label>
+                    <label>
+                      Senha (deixe vazio para manter)
+                      <input type="password" name="password" placeholder="Nova senha (opcional)" />
+                    </label>
+                    <label>
+                      Telefone
+                      <input type="text" name="phone" value="{{this.phone}}" />
+                    </label>
+                    <label>
+                      WhatsApp
+                      <input type="text" name="whatsapp" value="{{this.whatsapp}}" />
+                    </label>
+                  </div>
+                  <div class="row no-stack" style="justify-content:flex-end;">
+                    <button type="submit" class="btn">Salvar</button>
+                  </div>
+                </form>
+              </details>
+              <form action="/admin/professors/manage/{{this.id}}/delete" method="POST" onsubmit="return confirm('Excluir professor {{this.name}}?');">
+                <input type="hidden" name="returnTo" value="/admin/professors/manage" />
+                <button type="submit" class="icon-button" title="Apagar" aria-label="Apagar">
+                  <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                </button>
+              </form>
+            </div>
+          </div>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="muted">Nenhum professor cadastrado. Use o botão "Criar professor" no Dashboard.</p>
+  {{/if}}
+</section>

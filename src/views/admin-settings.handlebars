@@ -1,0 +1,178 @@
+<section>
+  <h1>Configurações</h1>
+  <div class="row no-stack" style="align-items:center;">
+    <a href="/admin/dashboard" class="btn outline">Voltar</a>
+  </div>
+  {{#if success}}
+    <div class="alert success">{{success}}</div>
+  {{/if}}
+  {{#if error}}
+    <div class="alert error">{{error}}</div>
+  {{/if}}
+</section>
+
+<section>
+  <h2>Regras de Agendamento</h2>
+  <div class="list">
+    <form class="card" method="post" action="/admin/settings/update">
+      <input type="hidden" name="returnTo" value="/admin/settings" />
+      <input type="hidden" name="key" value="lead_time_days" />
+      <label>
+        Antecedência mínima (dias)
+        <input type="number" min="0" step="1" name="value" value="{{leadTimeDays}}" placeholder="ex.: 1" />
+      </label>
+      <div class="desc">Dias mínimos de antecedência para agendar um laboratório.</div>
+      <div class="row no-stack" style="justify-content: flex-end;">
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+
+    <form class="card" method="post" action="/admin/settings/update">
+      <input type="hidden" name="returnTo" value="/admin/settings" />
+      <input type="hidden" name="key" value="extra_wait_install_days" />
+      <label>
+        Espera extra por instalação (dias)
+        <input type="number" min="0" step="1" name="value" value="{{extraWaitInstallDays}}" placeholder="ex.: 2" />
+      </label>
+      <div class="desc">Dias adicionais de espera quando for necessário instalar um software que não existe no lab.</div>
+      <div class="row no-stack" style="justify-content: flex-end;">
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+
+    <form class="card" method="post" action="/admin/settings/update">
+      <input type="hidden" name="returnTo" value="/admin/settings" />
+      <input type="hidden" name="key" value="monthly_booking_limit_per_professor" />
+      <label>
+        Limite mensal de agendamentos por professor
+        <input type="number" min="0" step="1" name="value" value="{{monthlyBookingLimit}}" placeholder="ex.: 5" />
+      </label>
+      <div class="desc">Número máximo de agendamentos que um professor pode criar por mês. Deixe 0 ou vazio para ilimitado.</div>
+      <div class="row no-stack" style="justify-content: flex-end;">
+        <button type="submit" class="btn primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section>
+  <h2>Horários de Aulas</h2>
+  <form class="card" method="post" action="/admin/settings/update" id="class-slots-form">
+    <input type="hidden" name="returnTo" value="/admin/settings" />
+    <input type="hidden" name="key" value="class_time_slots" />
+    <input type="hidden" name="value" id="class-slots-value" />
+
+    <div class="grid">
+      <label>
+        Início
+        <input type="time" id="slot-start" step="60" placeholder="08:00" />
+      </label>
+      <label>
+        Fim
+        <input type="time" id="slot-end" step="60" placeholder="09:40" />
+      </label>
+      <div class="row no-stack" style="align-items:center; gap:8px;">
+        <button type="button" class="btn" id="add-slot-btn">Adicionar horário</button>
+        <span class="muted">Ex.: 08:00 até 09:40</span>
+      </div>
+    </div>
+
+    <div id="slots-list" class="stack" style="margin-top:12px;"></div>
+
+    <div id="slots-status" class="muted" style="margin-top:8px;"></div>
+  </form>
+
+  <script>
+    (function(){
+      const initial = Array.isArray({{{json classTimeSlots}}}) ? {{{json classTimeSlots}}} : [];
+      const startInput = document.getElementById('slot-start');
+      const endInput = document.getElementById('slot-end');
+      const addBtn = document.getElementById('add-slot-btn');
+      const list = document.getElementById('slots-list');
+      const hidden = document.getElementById('class-slots-value');
+      const form = document.getElementById('class-slots-form');
+      const state = Array.isArray(initial) ? initial.slice() : [];
+      const statusEl = document.getElementById('slots-status');
+
+      // Normaliza quaisquer horários com segundos para HH:MM
+      for (let i = 0; i < state.length; i++) {
+        const s0 = state[i] || {};
+        state[i] = { start: (s0.start || '').slice(0,5), end: (s0.end || '').slice(0,5) };
+      }
+
+      async function syncToServer() {
+        try {
+          const resp = await fetch('/admin/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ key: 'class_time_slots', value: JSON.stringify(state) })
+          });
+          if (!resp.ok) throw new Error('Falha ao salvar horários');
+          const data = await resp.json();
+          if (statusEl) { statusEl.textContent = 'Horários salvos.'; }
+        } catch (e) {
+          if (statusEl) { statusEl.textContent = 'Erro ao salvar: ' + e.message; }
+        }
+      }
+
+      function render(){
+        list.innerHTML = '';
+        if (!state.length) {
+          const p = document.createElement('p');
+          p.className = 'muted';
+          p.textContent = 'Nenhum horário cadastrado.';
+          list.appendChild(p);
+        } else {
+          const ul = document.createElement('ul');
+          ul.className = 'list';
+          state.forEach(function(s, i){
+            const li = document.createElement('li');
+            li.className = 'card';
+            li.innerHTML = '<div class="row no-stack justify-between items-center"><div><strong>' + normalizeTime(s.start) + ' — ' + normalizeTime(s.end) + '</strong></div><div><button type="button" class="btn" data-i="'+i+'">Remover</button></div></div>';
+            ul.appendChild(li);
+          });
+          list.appendChild(ul);
+          list.querySelectorAll('button[data-i]').forEach(function(btn){
+            btn.addEventListener('click', function(){
+              const idx = parseInt(btn.getAttribute('data-i'), 10);
+              if (!isNaN(idx)) { state.splice(idx, 1); render(); syncToServer(); }
+            });
+          });
+        }
+        hidden.value = JSON.stringify(state);
+      }
+
+      function validTime(v) {
+        return /^\d{2}:\d{2}(?::\d{2})?$/.test(v);
+      }
+
+      function normalizeTime(v) {
+        // Converte HH:MM:SS para HH:MM
+        return (v || '').slice(0,5);
+      }
+
+      addBtn.addEventListener('click', function(){
+        let s = (startInput.value || '').trim();
+        let e = (endInput.value || '').trim();
+        if (!validTime(s) || !validTime(e)) { alert('Preencha horários válidos (HH:MM).'); return; }
+        s = normalizeTime(s);
+        e = normalizeTime(e);
+        if (s >= e) { alert('Horário de início deve ser antes do fim.'); return; }
+        state.push({ start: s, end: e });
+        startInput.value = '';
+        endInput.value = '';
+        render();
+        syncToServer();
+      });
+
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        hidden.value = JSON.stringify(state);
+        syncToServer();
+      });
+
+      render();
+    })();
+  </script>
+</section>

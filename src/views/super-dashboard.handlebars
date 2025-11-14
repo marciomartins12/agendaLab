@@ -1,0 +1,107 @@
+<section>
+  <h1>Dashboard do Super Admin</h1>
+  {{#if success}}
+    <div class="alert success">{{success}}</div>
+  {{/if}}
+  {{#if error}}
+    <div class="alert error">{{error}}</div>
+  {{/if}}
+</section>
+
+<section>
+  <details>
+    <summary><strong>Criar nova faculdade</strong></summary>
+    <form action="/super/faculties" method="POST" class="card">
+      <label for="faculty-name">Nome</label>
+      <input id="faculty-name" name="name" type="text" placeholder="Nome da faculdade" required />
+      <button type="submit" class="btn primary">Criar</button>
+    </form>
+  </details>
+</section>
+
+<section>
+  <h2>Faculdades</h2>
+  {{#if faculties.length}}
+    <ul class="list">
+      {{#each faculties}}
+        <li class="card">
+          <div class="row no-stack" style="justify-content: space-between; align-items: center;">
+            <h3>{{this.name}}</h3>
+            <div class="row no-stack" style="gap:8px;">
+              <details class="inline">
+                <summary title="Editar faculdade" aria-label="Editar faculdade">
+                  <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5l4 4L7 21H3v-4L16.5 3.5z"/></svg>
+                </summary>
+                <form action="/super/faculties/{{this.id}}/edit" method="POST" class="card">
+                  <label for="faculty-name-{{this.id}}">Nome</label>
+                  <input id="faculty-name-{{this.id}}" name="name" type="text" value="{{this.name}}" required />
+                  <button type="submit" class="btn primary">Salvar</button>
+                </form>
+              </details>
+              <form action="/super/faculties/{{this.id}}/delete" method="POST">
+                <button type="submit" class="icon-button" title="Apagar faculdade" aria-label="Apagar faculdade" onclick="return confirm('Excluir faculdade {{this.name}}? Esta ação não pode ser desfeita.')">
+                  <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                </button>
+              </form>
+            </div>
+          </div>
+          <div>
+            <h4>Admins</h4>
+            {{#if this.admins.length}}
+              <ul class="list">
+                {{#each this.admins}}
+                  <li class="card">
+                    <div class="row no-stack" style="justify-content: space-between; align-items: center;">
+                      <div>
+                        <strong>{{this.name}}</strong>
+                        <div class="muted">{{this.email}}</div>
+                      </div>
+                      <div class="row no-stack" style="gap:8px;">
+                        <details class="inline">
+                          <summary title="Editar admin" aria-label="Editar admin">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5l4 4L7 21H3v-4L16.5 3.5z"/></svg>
+                          </summary>
+                          <form action="/super/users/{{this.id}}/edit" method="POST" class="card">
+                            <label for="admin-name-edit-{{this.id}}">Nome</label>
+                            <input id="admin-name-edit-{{this.id}}" name="name" type="text" value="{{this.name}}" required />
+                            <label for="admin-email-edit-{{this.id}}">E-mail</label>
+                            <input id="admin-email-edit-{{this.id}}" name="email" type="email" value="{{this.email}}" required />
+                            <label for="admin-password-edit-{{this.id}}">Senha (deixe vazio para manter)</label>
+                            <input id="admin-password-edit-{{this.id}}" name="password" type="password" placeholder="Nova senha (opcional)" />
+                            <button type="submit" class="btn primary">Salvar</button>
+                          </form>
+                        </details>
+                        <form action="/super/users/{{this.id}}/delete" method="POST">
+                          <button type="submit" class="icon-button" title="Apagar admin" aria-label="Apagar admin" onclick="return confirm('Excluir admin {{this.name}}?')">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                          </button>
+                        </form>
+                      </div>
+                    </div>
+                  </li>
+                {{/each}}
+              </ul>
+            {{else}}
+              <p class="muted">Nenhum admin cadastrado para esta faculdade.</p>
+            {{/if}}
+          </div>
+          <details>
+            <summary><strong>Criar admin para {{this.name}}</strong></summary>
+            <form action="/super/users" method="POST" class="card">
+              <label for="admin-name-{{this.id}}">Nome</label>
+              <input id="admin-name-{{this.id}}" name="name" type="text" placeholder="Nome do admin" required />
+              <label for="admin-email-{{this.id}}">E-mail</label>
+              <input id="admin-email-{{this.id}}" name="email" type="email" placeholder="email@faculdade.com" required />
+              <label for="admin-password-{{this.id}}">Senha</label>
+              <input id="admin-password-{{this.id}}" name="password" type="password" placeholder="Senha" required />
+              <input type="hidden" name="facultyId" value="{{this.id}}" />
+              <button type="submit" class="btn primary">Criar Admin</button>
+            </form>
+          </details>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p>Nenhuma faculdade cadastrada.</p>
+  {{/if}}
+</section>

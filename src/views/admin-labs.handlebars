@@ -1,0 +1,183 @@
+<section>
+  <h1>Gerenciar Laboratórios</h1>
+  <div class="row no-stack" style="align-items:center;">
+    <a href="/admin/dashboard" class="btn outline">Voltar</a>
+  </div>
+  {{#if success}}
+    <div class="alert success">{{success}}</div>
+  {{/if}}
+  {{#if error}}
+    <div class="alert">{{error}}</div>
+  {{/if}}
+</section>
+
+<section>
+  <div class="row justify-between no-stack" style="align-items:center;">
+    <h2>Laboratórios</h2>
+    <button id="toggle-create-lab" class="btn primary" type="button">Criar laboratório</button>
+  </div>
+  <div id="create-lab-section" class="card" style="display:none;">
+    <h3>Novo laboratório</h3>
+    <form id="create-lab-form" method="post" action="/admin/labs/manage/create" class="form">
+    <div class="grid">
+      <label>
+        Nome
+        <input type="text" name="name" placeholder="Ex.: Lab de Informática 2" required />
+      </label>
+      <label>
+        Tipo
+        <select name="type" required>
+          <option value="informatica">Informática</option>
+          <option value="geral">Geral</option>
+        </select>
+      </label>
+      <label>
+        Local
+        <input type="text" name="location" placeholder="Bloco C - Sala 303" />
+      </label>
+      <label>
+        Capacidade
+        <input type="number" name="capacity" min="0" value="0" />
+      </label>
+    </div>
+    <div class="row" style="justify-content: space-between; align-items: center;">
+      <span class="meta">Atributos do laboratório</span>
+    </div>
+    <div class="grid">
+      <label>
+        Valor do atributo
+        <input type="text" id="create-attr-value" placeholder="Ex.: Projetor, MATLAB, Microscópio" />
+      </label>
+      <div class="row no-stack" style="gap:8px;">
+        <button id="add-equip-create" class="btn" type="button">Adicionar equipamento</button>
+        <button id="add-soft-create" class="btn" type="button">Adicionar software</button>
+      </div>
+      <div id="create-attr-lists" class="grid"></div>
+    </div>
+    <input type="hidden" name="metadata_json" />
+    <label>
+      Descrição
+      <textarea name="description" rows="3" placeholder="Observações e equipamentos"></textarea>
+    </label>
+    <button type="submit" class="btn primary">Criar laboratório</button>
+    </form>
+  </div>
+</section>
+
+<script>
+(function(){
+  const toggleBtn = document.getElementById('toggle-create-lab');
+  const createSection = document.getElementById('create-lab-section');
+  if (toggleBtn && createSection) {
+    toggleBtn.addEventListener('click', function(){
+      const isHidden = createSection.style.display === 'none';
+      createSection.style.display = isHidden ? 'block' : 'none';
+      if (!isHidden) {
+        // opcional: rolar para o topo quando esconder
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  }
+  const form = document.getElementById('create-lab-form');
+  const input = document.getElementById('create-attr-value');
+  const lists = document.getElementById('create-attr-lists');
+  const addEquipBtn = document.getElementById('add-equip-create');
+  const addSoftBtn = document.getElementById('add-soft-create');
+  const state = { equipamento: [], software: [] };
+  let lastTipo = 'equipamento';
+
+  function render(){
+    lists.innerHTML = '';
+    ['equipamento','software'].forEach(function(tipo){
+      const values = state[tipo];
+      const section = document.createElement('div');
+      section.innerHTML = `
+        <div class="row" style="justify-content: space-between; align-items: center;">
+          <span class="meta">${tipo === 'equipamento' ? 'Equipamentos' : 'Softwares'}</span>
+        </div>
+        <ul class="tags" data-tipo="${tipo}"></ul>
+      `;
+      const ul = section.querySelector('ul');
+      values.forEach(function(v, i){
+        const li = document.createElement('li');
+        li.textContent = v;
+        li.style.display = 'inline-flex';
+        li.style.alignItems = 'center';
+        li.style.gap = '6px';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '×';
+        btn.setAttribute('aria-label','Remover');
+        btn.style.padding = '2px 6px';
+        btn.style.borderRadius = '10px';
+        btn.addEventListener('click', function(){
+          state[tipo].splice(i,1);
+          render();
+        });
+        li.appendChild(btn);
+        ul.appendChild(li);
+      });
+      lists.appendChild(section);
+    });
+    form.querySelector('input[name="metadata_json"]').value = JSON.stringify(state);
+  }
+
+  function add(tipo){
+    const v = (input.value || '').trim();
+    if (!v) return;
+    state[tipo].push(v);
+    input.value = '';
+    render();
+  }
+
+  addEquipBtn.addEventListener('click', function(){ lastTipo = 'equipamento'; add('equipamento'); });
+  addSoftBtn.addEventListener('click', function(){ lastTipo = 'software'; add('software'); });
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); add(lastTipo); }
+  });
+  form.addEventListener('submit', function(){
+    const pending = (input.value || '').trim();
+    if (pending) { state[lastTipo].push(pending); input.value = ''; }
+    form.querySelector('input[name="metadata_json"]').value = JSON.stringify(state);
+  });
+  render();
+})();
+</script>
+
+<script>
+(function(){
+  // Interceptar todos os formulários de exclusão para garantir envio confiável
+  const deleteForms = document.querySelectorAll('.delete-form');
+  deleteForms.forEach(function(form){
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      const ok = window.confirm('Tem certeza que deseja apagar este laboratório?');
+      if (!ok) return;
+      fetch(form.action, { method: 'POST', credentials: 'same-origin' })
+        .then(function(resp){
+          const targetUrl = resp.redirected ? resp.url : '/admin/labs/manage?success=' + encodeURIComponent('Laboratório apagado');
+          window.location.href = targetUrl;
+        })
+        .catch(function(err){
+          console.error('Falha ao apagar:', err);
+          window.location.href = '/admin/labs/manage?error=' + encodeURIComponent('Falha ao apagar laboratório');
+        });
+    });
+  });
+})();
+</script>
+
+<section>
+  <h2>Laboratórios da faculdade</h2>
+  {{#if labs.length}}
+    <ul class="list">
+      {{#each labs}}
+        <li class="card">
+          {{> labCard this editable=true}}
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="muted">Nenhum laboratório cadastrado na sua faculdade.</p>
+  {{/if}}
+</section>
